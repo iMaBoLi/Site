@@ -1,6 +1,7 @@
 from pathlib import Path
 from io import BytesIO
 import uuid
+import time
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -12,7 +13,7 @@ TEMP_DIR = BASE_DIR / "temp"
 TEMP_DIR.mkdir(exist_ok=True)
 MAX_FILE_SIZE = 20 * 1024 * 1024
 ALLOWED_OUTPUTS = {"jpg", "png", "webp", "bmp", "tiff", "ico"}
-
+\n\ndef cleanup_temp_files():\n    cutoff = time.time() - 3600\n    for item in TEMP_DIR.iterdir():\n        try:\n            if item.is_file() and item.stat().st_mtime < cutoff:\n                item.unlink(missing_ok=True)\n        except OSError:\n            pass\n
 app = FastAPI(title="Site — Free Online Tools", version="0.1.0")
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
@@ -29,6 +30,7 @@ async def health():
 
 @app.post("/api/convert")
 async def convert_image(file: UploadFile = File(...), output: str = "webp", quality: int = 85):
+    cleanup_temp_files()
     output = output.lower().replace("jpeg", "jpg")
     if output not in ALLOWED_OUTPUTS:
         raise HTTPException(400, "Unsupported output format")
